@@ -32,7 +32,7 @@ DB_PATH    = "./journal_data.db"
 # ── Gemini AI ────────────────────────────────────────────────────────────────
 # Get your FREE key at: https://aistudio.google.com/apikey
 # Then paste it below OR set the GEMINI_API_KEY environment variable.
-GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "AIzaSyALh7BArY1wzqxXSz2FfHg6ijZlBtp73Eg")
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "YOUR API KEY")
 
 EMOTION_LABELS = [
     "admiration","amusement","anger","annoyance","approval",
