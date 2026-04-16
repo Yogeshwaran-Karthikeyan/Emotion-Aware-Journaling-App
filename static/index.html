@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Emotion Analyzer</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg:       #0a0a0f;
+    --surface:  #13131a;
+    --border:   #1e1e2e;
+    --accent:   #7c6aff;
+    --accent2:  #ff6a9b;
+    --text:     #e8e8f0;
+    --muted:    #555570;
+    --radius:   16px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    overflow-x: hidden;
+  }
+
+  /* ── Background mesh ── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 60% 40% at 20% 20%, rgba(124,106,255,0.12) 0%, transparent 70%),
+      radial-gradient(ellipse 50% 50% at 80% 80%, rgba(255,106,155,0.08) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .wrap {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 780px;
+    padding: 48px 24px 80px;
+  }
+
+  /* ── Header ── */
+  header {
+    text-align: center;
+    margin-bottom: 52px;
+    animation: fadeDown 0.7s ease both;
+  }
+
+  .logo-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .logo-icon {
+    width: 48px; height: 48px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px;
+    box-shadow: 0 0 28px rgba(124,106,255,0.4);
+  }
+
+  h1 {
+    font-size: clamp(28px, 5vw, 42px);
+    font-weight: 800;
+    letter-spacing: -1px;
+    background: linear-gradient(120deg, #fff 30%, var(--accent) 70%, var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .subtitle {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    color: var(--muted);
+    letter-spacing: 0.5px;
+    margin-top: 8px;
+  }
+
+  /* ── Input card ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 28px;
+    animation: fadeUp 0.7s 0.1s ease both;
+  }
+
+  .input-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+
+  textarea {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 15px;
+    line-height: 1.6;
+    padding: 16px 18px;
+    resize: vertical;
+    min-height: 110px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(124,106,255,0.15);
+  }
+
+  textarea::placeholder { color: var(--muted); }
+
+  /* ── Samples ── */
+  .samples-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin: 18px 0 10px;
+  }
+
+  .samples {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .sample-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 50px;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    padding: 6px 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .sample-btn:hover {
+    border-color: var(--accent);
+    color: var(--text);
+    background: rgba(124,106,255,0.08);
+  }
+
+  /* ── Analyze button ── */
+  .btn-row {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 18px;
+  }
+
+  button.analyze {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border: none;
+    border-radius: 12px;
+    color: #fff;
+    font-family: 'Syne', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    padding: 14px 34px;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.15s, box-shadow 0.2s;
+    box-shadow: 0 4px 20px rgba(124,106,255,0.35);
+    letter-spacing: 0.3px;
+  }
+
+  button.analyze:hover { opacity: 0.9; transform: translateY(-1px); box-shadow: 0 6px 28px rgba(124,106,255,0.45); }
+  button.analyze:active { transform: translateY(0); }
+  button.analyze:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+  /* ── Loader ── */
+  .loader {
+    display: none;
+    align-items: center;
+    gap: 10px;
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 24px;
+  }
+
+  .loader.active { display: flex; }
+
+  .dots span {
+    display: inline-block;
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+    animation: bounce 1.2s infinite;
+  }
+  .dots span:nth-child(2) { animation-delay: 0.2s; background: var(--accent2); }
+  .dots span:nth-child(3) { animation-delay: 0.4s; }
+
+  /* ── Results ── */
+  #results {
+    margin-top: 32px;
+    animation: fadeUp 0.5s ease both;
+  }
+
+  .result-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+  }
+
+  .result-title {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .meta {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  /* ── Emotion cards ── */
+  .emotions-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .emotion-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px 22px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    animation: slideIn 0.4s ease both;
+    transition: transform 0.2s, box-shadow 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .emotion-card::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 3px;
+    background: var(--ecolor, var(--accent));
+    border-radius: 0 3px 3px 0;
+  }
+
+  .emotion-card:hover {
+    transform: translateX(4px);
+    box-shadow: -4px 0 20px rgba(0,0,0,0.3);
+  }
+
+  .e-emoji {
+    font-size: 28px;
+    line-height: 1;
+    flex-shrink: 0;
+  }
+
+  .e-info { flex: 1; min-width: 0; }
+
+  .e-name {
+    font-size: 16px;
+    font-weight: 700;
+    text-transform: capitalize;
+    color: var(--text);
+    margin-bottom: 6px;
+  }
+
+  .e-bar-track {
+    height: 5px;
+    background: var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+
+  .e-bar-fill {
+    height: 100%;
+    border-radius: 10px;
+    background: var(--ecolor, var(--accent));
+    transition: width 0.8s cubic-bezier(0.23, 1, 0.32, 1);
+    width: 0%;
+  }
+
+  .e-score {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    color: var(--muted);
+    flex-shrink: 0;
+    text-align: right;
+    min-width: 52px;
+  }
+
+  .e-pct {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  /* ── History ── */
+  #history {
+    margin-top: 40px;
+  }
+
+  .history-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 14px;
+  }
+
+  .history-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .history-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    cursor: pointer;
+    transition: border-color 0.2s;
+    animation: fadeUp 0.3s ease both;
+  }
+
+  .history-item:hover { border-color: var(--accent); }
+
+  .history-text {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    flex: 1;
+  }
+
+  .history-emotions {
+    display: flex;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+
+  .h-badge {
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 20px;
+    font-family: 'DM Mono', monospace;
+    font-weight: 500;
+    background: rgba(124,106,255,0.12);
+    color: var(--accent);
+    border: 1px solid rgba(124,106,255,0.2);
+  }
+
+  /* ── Error ── */
+  .error-box {
+    background: rgba(255,68,68,0.08);
+    border: 1px solid rgba(255,68,68,0.25);
+    border-radius: 10px;
+    padding: 14px 18px;
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    color: #ff8888;
+    margin-top: 20px;
+  }
+
+  /* ── Animations ── */
+  @keyframes fadeDown { from { opacity:0; transform:translateY(-16px); } to { opacity:1; transform:none; } }
+  @keyframes fadeUp   { from { opacity:0; transform:translateY(16px);  } to { opacity:1; transform:none; } }
+  @keyframes slideIn  { from { opacity:0; transform:translateX(-12px); } to { opacity:1; transform:none; } }
+  @keyframes bounce   { 0%,80%,100%{transform:scale(0.6)} 40%{transform:scale(1)} }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- Header -->
+  <header>
+    <div class="logo-row">
+      <div class="logo-icon">🧠</div>
+      <h1>Emotion Analyzer</h1>
+    </div>
+    <p class="subtitle">// RoBERTa · GoEmotions · 27-class multi-label classification</p>
+  </header>
+
+  <!-- Input Card -->
+  <div class="card">
+    <div class="input-label">Message Input</div>
+    <textarea id="msgInput" placeholder="Type or paste a chat message here..."></textarea>
+
+    <div class="samples-label">Try a sample</div>
+    <div class="samples" id="samples"></div>
+
+    <div class="btn-row">
+      <button class="analyze" id="analyzeBtn" onclick="analyze()">Analyze Emotions →</button>
+    </div>
+  </div>
+
+  <!-- Loader -->
+  <div class="loader" id="loader">
+    <div class="dots"><span></span><span></span><span></span></div>
+    Running inference...
+  </div>
+
+  <!-- Error -->
+  <div id="errorBox" style="display:none"></div>
+
+  <!-- Results -->
+  <div id="results" style="display:none">
+    <div class="result-header">
+      <div class="result-title">Detected Emotions</div>
+      <div class="meta" id="metaInfo"></div>
+    </div>
+    <div class="emotions-grid" id="emotionsGrid"></div>
+  </div>
+
+  <!-- History -->
+  <div id="history" style="display:none">
+    <div class="history-label">Recent Analyses</div>
+    <div class="history-list" id="historyList"></div>
+  </div>
+
+</div>
+
+<script>
+const SAMPLES = [
+  "I just got promoted! Best day ever!",
+  "Why would anyone do that? It makes no sense.",
+  "Thank you so much, you really saved me today!",
+  "I'm not sure how I feel about this honestly.",
+  "I can't believe they cancelled my favourite show.",
+  "This is both exciting and terrifying at the same time.",
+  "I feel completely empty inside.",
+  "Oh wow, I did NOT see that coming!"
+];
+
+const history = [];
+
+// Populate samples
+const samplesEl = document.getElementById('samples');
+SAMPLES.forEach(s => {
+  const btn = document.createElement('button');
+  btn.className = 'sample-btn';
+  btn.textContent = s.length > 40 ? s.slice(0, 40) + '…' : s;
+  btn.onclick = () => {
+    document.getElementById('msgInput').value = s;
+    analyze();
+  };
+  samplesEl.appendChild(btn);
+});
+
+// Enter key to submit
+document.getElementById('msgInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) analyze();
+});
+
+async function analyze() {
+  const text = document.getElementById('msgInput').value.trim();
+  if (!text) return;
+
+  const btn = document.getElementById('analyzeBtn');
+  btn.disabled = true;
+
+  document.getElementById('loader').classList.add('active');
+  document.getElementById('results').style.display = 'none';
+  document.getElementById('errorBox').style.display = 'none';
+
+  try {
+    const res  = await fetch('/predict', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text })
+    });
+    const data = await res.json();
+
+    if (data.error) throw new Error(data.error);
+
+    renderResults(data);
+    addHistory(data);
+
+  } catch (err) {
+    const box = document.getElementById('errorBox');
+    box.textContent = '⚠ ' + (err.message || 'Could not connect to server. Is Flask running?');
+    box.style.display = 'block';
+  } finally {
+    document.getElementById('loader').classList.remove('active');
+    btn.disabled = false;
+  }
+}
+
+function renderResults(data) {
+  const grid   = document.getElementById('emotionsGrid');
+  const meta   = document.getElementById('metaInfo');
+  const resDiv = document.getElementById('results');
+
+  meta.textContent = `${data.time_ms}ms · ${data.device}`;
+  grid.innerHTML   = '';
+
+  data.emotions.forEach((e, i) => {
+    const pct  = Math.round(e.score * 100);
+    const card = document.createElement('div');
+    card.className = 'emotion-card';
+    card.style.setProperty('--ecolor', e.color);
+    card.style.animationDelay = `${i * 0.07}s`;
+    card.innerHTML = `
+      <div class="e-emoji">${e.emoji}</div>
+      <div class="e-info">
+        <div class="e-name">${e.label}</div>
+        <div class="e-bar-track">
+          <div class="e-bar-fill" data-pct="${pct}" style="background:${e.color}"></div>
+        </div>
+      </div>
+      <div class="e-score">
+        <div class="e-pct">${pct}%</div>
+        <div style="font-size:10px;margin-top:2px">${e.score.toFixed(3)}</div>
+      </div>
+    `;
+    grid.appendChild(card);
+  });
+
+  resDiv.style.display = 'block';
+
+  // Animate bars after paint
+  requestAnimationFrame(() => {
+    setTimeout(() => {
+      grid.querySelectorAll('.e-bar-fill').forEach(bar => {
+        bar.style.width = bar.dataset.pct + '%';
+      });
+    }, 50);
+  });
+}
+
+function addHistory(data) {
+  history.unshift(data);
+  if (history.length > 5) history.pop();
+
+  const list    = document.getElementById('historyList');
+  const histDiv = document.getElementById('history');
+  list.innerHTML = '';
+
+  history.forEach((h, idx) => {
+    const item = document.createElement('div');
+    item.className = 'history-item';
+    item.style.animationDelay = `${idx * 0.05}s`;
+
+    const badges = h.emotions.slice(0, 3).map(e =>
+      `<span class="h-badge">${e.emoji} ${e.label}</span>`
+    ).join('');
+
+    item.innerHTML = `
+      <div class="history-text">${h.text}</div>
+      <div class="history-emotions">${badges}</div>
+    `;
+    item.onclick = () => {
+      document.getElementById('msgInput').value = h.text;
+      renderResults(h);
+    };
+    list.appendChild(item);
+  });
+
+  histDiv.style.display = 'block';
+}
+</script>
+</body>
+</html>

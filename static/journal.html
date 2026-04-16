@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>MindJournal — Mental Health Mood Tracker</title>
+<meta name="description" content="AI-powered mental health journaling with 28-class emotion tracking"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --bg: #06090F;
+  --bg2: #0C1220;
+  --bg3: #111827;
+  --card: rgba(15,23,42,0.75);
+  --card-hover: rgba(20,30,55,0.85);
+  --border: rgba(99,102,241,0.1);
+  --border-h: rgba(99,102,241,0.3);
+  --pri: #6366F1;
+  --pri-l: #818CF8;
+  --acc: #06B6D4;
+  --acc-l: #22D3EE;
+  --grn: #10B981;
+  --wrn: #F59E0B;
+  --dng: #EF4444;
+  --rose: #F43F5E;
+  --txt: #F1F5F9;
+  --txt2: #94A3B8;
+  --txt3: #64748B;
+  --r: 14px;
+  --tr: .3s cubic-bezier(.4,0,.2,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--txt);font-family:'Inter',sans-serif;display:flex}
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(99,102,241,0.25);border-radius:3px}
+
+/* BG Orbs */
+.orb{position:fixed;border-radius:50%;filter:blur(100px);opacity:.12;pointer-events:none;z-index:0}
+.orb-1{width:600px;height:600px;background:#6366F1;top:-15%;right:-8%;animation:fo1 22s ease-in-out infinite}
+.orb-2{width:450px;height:450px;background:#06B6D4;bottom:-12%;left:-6%;animation:fo2 28s ease-in-out infinite}
+.orb-3{width:300px;height:300px;background:#F43F5E;top:50%;left:40%;animation:fo3 18s ease-in-out infinite}
+@keyframes fo1{0%,100%{transform:translate(0,0)}50%{transform:translate(-50px,40px)}}
+@keyframes fo2{0%,100%{transform:translate(0,0)}50%{transform:translate(30px,-50px)}}
+@keyframes fo3{0%,100%{transform:translate(0,0)}50%{transform:translate(-30px,30px)}}
+
+/* Sidebar */
+.sidebar{width:260px;min-width:260px;height:100vh;background:rgba(8,12,21,0.9);backdrop-filter:blur(20px);border-right:1px solid var(--border);display:flex;flex-direction:column;z-index:10;position:relative}
+.sb-logo{padding:28px 24px;border-bottom:1px solid var(--border)}
+.sb-logo h2{font-size:20px;font-weight:800;background:linear-gradient(135deg,#fff 30%,var(--pri) 70%,var(--acc));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.sb-logo p{font-size:11px;color:var(--txt3);margin-top:4px;letter-spacing:.5px}
+.sb-nav{flex:1;padding:16px 12px;display:flex;flex-direction:column;gap:4px}
+.sb-btn{display:flex;align-items:center;gap:12px;padding:12px 16px;border:none;background:transparent;color:var(--txt2);font-family:'Inter',sans-serif;font-size:14px;font-weight:500;border-radius:10px;cursor:pointer;transition:var(--tr);text-align:left;width:100%;position:relative}
+.sb-btn:hover{background:rgba(99,102,241,0.06);color:var(--txt)}
+.sb-btn.active{background:rgba(99,102,241,0.1);color:#fff;font-weight:600}
+.sb-btn.active::before{content:'';position:absolute;left:0;top:50%;transform:translateY(-50%);width:3px;height:24px;background:var(--pri);border-radius:0 3px 3px 0;box-shadow:0 0 12px var(--pri)}
+.sb-icon{font-size:18px;width:28px;text-align:center}
+.sb-foot{padding:20px 24px;border-top:1px solid var(--border);font-size:11px;color:var(--txt3)}
+.sb-foot a{color:var(--pri-l);text-decoration:none}
+
+/* Main */
+main{flex:1;height:100vh;overflow-y:auto;position:relative;z-index:1;padding:32px 40px 60px}
+.view{display:none;animation:fadeIn .4s ease}
+.view.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.page-title{font-size:28px;font-weight:800;margin-bottom:6px}
+.page-sub{font-size:14px;color:var(--txt3);margin-bottom:32px}
+
+/* Stat Cards */
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:28px}
+.stat-card{background:var(--card);backdrop-filter:blur(12px);border:1px solid var(--border);border-radius:var(--r);padding:22px;transition:var(--tr)}
+.stat-card:hover{border-color:var(--border-h);transform:translateY(-2px);box-shadow:0 8px 30px rgba(0,0,0,.3)}
+.stat-label{font-size:11px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--txt3);margin-bottom:10px}
+.stat-val{font-size:32px;font-weight:800;background:linear-gradient(135deg,#fff,var(--pri-l));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.stat-sub{font-size:12px;color:var(--txt3);margin-top:4px}
+
+/* Cards */
+.g-card{background:var(--card);backdrop-filter:blur(12px);border:1px solid var(--border);border-radius:var(--r);padding:24px;margin-bottom:20px;transition:var(--tr)}
+.g-card:hover{border-color:var(--border-h)}
+.g-card-title{font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--txt3);margin-bottom:16px;display:flex;align-items:center;gap:8px}
+
+/* Alert cards */
+.alert-card{border-radius:12px;padding:16px 20px;margin-bottom:10px;display:flex;align-items:flex-start;gap:12px;animation:fadeIn .3s ease}
+.alert-card .a-icon{font-size:20px;flex-shrink:0;margin-top:1px}
+.alert-card .a-title{font-weight:700;font-size:14px;margin-bottom:3px}
+.alert-card .a-msg{font-size:13px;line-height:1.5;opacity:.85}
+.alert-high{background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.2);color:#fca5a5}
+.alert-moderate{background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.2);color:#fcd34d}
+.alert-info{background:rgba(6,182,212,0.08);border:1px solid rgba(6,182,212,0.2);color:#67e8f9}
+.alert-positive{background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.2);color:#6ee7b7}
+
+/* New Entry */
+.je-wrap{max-width:800px}
+.je-textarea{width:100%;min-height:200px;background:var(--bg2);border:1px solid var(--border);border-radius:12px;color:var(--txt);font-family:'Inter',sans-serif;font-size:15px;line-height:1.8;padding:20px;resize:vertical;outline:none;transition:var(--tr)}
+.je-textarea:focus{border-color:var(--pri);box-shadow:0 0 0 3px rgba(99,102,241,0.12)}
+.je-textarea::placeholder{color:var(--txt3)}
+.je-toolbar{display:flex;align-items:center;justify-content:space-between;margin-top:14px;flex-wrap:wrap;gap:12px}
+.je-wc{font-size:12px;color:var(--txt3)}
+.je-actions{display:flex;gap:10px;align-items:center}
+
+/* Mic Button */
+.mic-btn{width:44px;height:44px;border-radius:50%;border:2px solid var(--border);background:transparent;color:var(--txt2);font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:var(--tr);position:relative}
+.mic-btn:hover{border-color:var(--pri);color:var(--pri)}
+.mic-btn.recording{border-color:var(--dng);color:var(--dng);animation:pulse-ring 1.5s ease infinite}
+.mic-btn.recording::after{content:'';position:absolute;inset:-6px;border-radius:50%;border:2px solid var(--dng);opacity:.4;animation:pulse-out 1.5s ease infinite}
+@keyframes pulse-ring{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+@keyframes pulse-out{0%{transform:scale(1);opacity:.4}100%{transform:scale(1.5);opacity:0}}
+
+/* Primary Button */
+.btn-pri{padding:12px 28px;border:none;border-radius:12px;background:linear-gradient(135deg,var(--pri),#8B5CF6);color:#fff;font-family:'Inter',sans-serif;font-size:14px;font-weight:700;cursor:pointer;transition:var(--tr);box-shadow:0 4px 20px rgba(99,102,241,0.3);letter-spacing:.3px}
+.btn-pri:hover{opacity:.9;transform:translateY(-1px);box-shadow:0 6px 28px rgba(99,102,241,0.4)}
+.btn-pri:disabled{opacity:.4;cursor:not-allowed;transform:none}
+
+/* Guided prompts */
+.prompts{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.prompt-pill{padding:6px 14px;border:1px solid var(--border);border-radius:20px;background:transparent;color:var(--txt3);font-family:'Inter',sans-serif;font-size:12px;cursor:pointer;transition:var(--tr)}
+.prompt-pill:hover{border-color:var(--pri);color:var(--txt);background:rgba(99,102,241,0.06)}
+
+/* Emotion results */
+.emo-results{margin-top:28px}
+.emo-grid{display:flex;flex-direction:column;gap:10px}
+.emo-card{display:flex;align-items:center;gap:14px;padding:14px 18px;background:var(--bg2);border:1px solid var(--border);border-radius:12px;position:relative;overflow:hidden;transition:var(--tr);animation:slideR .4s ease both}
+.emo-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--ec);border-radius:0 3px 3px 0}
+.emo-card:hover{transform:translateX(4px);border-color:var(--border-h)}
+.emo-emoji{font-size:24px;flex-shrink:0}
+.emo-info{flex:1;min-width:0}
+.emo-name{font-size:14px;font-weight:700;text-transform:capitalize;margin-bottom:5px}
+.emo-bar-t{height:4px;background:rgba(255,255,255,0.06);border-radius:4px;overflow:hidden}
+.emo-bar-f{height:100%;border-radius:4px;transition:width .8s cubic-bezier(.23,1,.32,1);width:0}
+.emo-score{font-size:18px;font-weight:700;min-width:50px;text-align:right}
+.emo-score small{display:block;font-size:10px;color:var(--txt3);font-weight:400;margin-top:2px}
+@keyframes slideR{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:none}}
+
+/* Calendar */
+.cal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+.cal-nav{display:flex;align-items:center;gap:16px}
+.cal-nav button{width:36px;height:36px;border-radius:10px;border:1px solid var(--border);background:transparent;color:var(--txt2);font-size:16px;cursor:pointer;transition:var(--tr);display:flex;align-items:center;justify-content:center}
+.cal-nav button:hover{border-color:var(--pri);color:var(--pri)}
+.cal-month{font-size:18px;font-weight:700;min-width:180px;text-align:center}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.cal-day-h{font-size:11px;font-weight:600;color:var(--txt3);text-align:center;padding:8px 0;letter-spacing:1px;text-transform:uppercase}
+.cal-day{aspect-ratio:1;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:14px;font-weight:500;cursor:pointer;transition:var(--tr);border:1px solid transparent;position:relative}
+.cal-day.empty{cursor:default}
+.cal-day.has-entry{border-color:var(--border)}
+.cal-day.has-entry:hover{transform:scale(1.08);border-color:var(--border-h);z-index:2}
+.cal-day.today{box-shadow:inset 0 0 0 2px var(--pri)}
+.cal-day .cd-num{font-size:13px}
+.cal-day .cd-emo{font-size:16px;margin-top:2px}
+.cal-detail{margin-top:24px}
+
+/* Trends */
+.trend-controls{display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap}
+.trend-btn{padding:6px 16px;border:1px solid var(--border);border-radius:20px;background:transparent;color:var(--txt3);font-family:'Inter',sans-serif;font-size:12px;cursor:pointer;transition:var(--tr)}
+.trend-btn:hover,.trend-btn.active{border-color:var(--pri);color:var(--txt);background:rgba(99,102,241,0.08)}
+.chart-wrap{position:relative;width:100%;height:320px;margin-bottom:24px}
+.chart-wrap canvas{width:100%!important;height:100%!important;border-radius:12px}
+.emo-toggles{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+.emo-tog{padding:4px 12px;border-radius:16px;font-size:11px;font-weight:600;cursor:pointer;transition:var(--tr);border:1px solid;opacity:.4}
+.emo-tog.on{opacity:1}
+
+/* History */
+.hist-item{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:20px;margin-bottom:12px;cursor:pointer;transition:var(--tr);animation:fadeIn .3s ease both}
+.hist-item:hover{border-color:var(--border-h);transform:translateY(-1px)}
+.hist-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.hist-date{font-size:12px;color:var(--txt3);font-weight:500}
+.hist-badges{display:flex;gap:4px;flex-wrap:wrap}
+.h-badge{font-size:10px;padding:3px 10px;border-radius:16px;font-weight:600;background:rgba(99,102,241,0.1);color:var(--pri-l);border:1px solid rgba(99,102,241,0.15)}
+.hist-text{font-size:14px;color:var(--txt2);line-height:1.6;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hist-expanded .hist-text{-webkit-line-clamp:unset}
+.hist-expanded .hist-emos{display:block;margin-top:16px}
+.hist-emos{display:none}
+.hist-del{padding:6px 14px;border:1px solid rgba(239,68,68,0.2);border-radius:8px;background:transparent;color:var(--dng);font-size:12px;font-weight:600;cursor:pointer;transition:var(--tr);margin-top:12px;font-family:'Inter',sans-serif}
+.hist-del:hover{background:rgba(239,68,68,0.1)}
+
+/* Loader */
+.spinner{display:inline-block;width:20px;height:20px;border:2px solid var(--border);border-top-color:var(--pri);border-radius:50%;animation:spin .6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Empty state */
+.empty-state{text-align:center;padding:60px 20px}
+.empty-state .es-icon{font-size:56px;margin-bottom:16px;display:block}
+.empty-state .es-title{font-size:20px;font-weight:700;margin-bottom:8px}
+.empty-state .es-sub{font-size:14px;color:var(--txt3);margin-bottom:24px;line-height:1.6}
+
+/* Top emos mini */
+.top-emos-list{display:flex;flex-direction:column;gap:10px}
+.top-emo-row{display:flex;align-items:center;gap:10px}
+.top-emo-row .te-emoji{font-size:20px}
+.top-emo-row .te-name{font-size:13px;font-weight:600;text-transform:capitalize;flex:1}
+.top-emo-row .te-bar{flex:2;height:6px;background:rgba(255,255,255,.06);border-radius:6px;overflow:hidden}
+.top-emo-row .te-fill{height:100%;border-radius:6px;transition:width 1s ease}
+.top-emo-row .te-ct{font-size:12px;color:var(--txt3);min-width:30px;text-align:right}
+
+/* Dashboard grid */
+.dash-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.dash-grid .g-card.full{grid-column:1/-1}
+
+/* AI Companion Response */
+.ai-card{background:linear-gradient(135deg,rgba(99,102,241,0.08),rgba(6,182,212,0.06));border:1px solid rgba(99,102,241,0.2);border-radius:var(--r);padding:24px;margin-top:16px;position:relative;overflow:hidden;animation:fadeIn .5s ease}
+.ai-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--pri),var(--acc),var(--pri));background-size:200% 100%;animation:shimmer 3s linear infinite}
+@keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+.ai-card .ai-header{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.ai-card .ai-avatar{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,var(--pri),var(--acc));display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.ai-card .ai-label{font-size:13px;font-weight:700;background:linear-gradient(135deg,var(--pri-l),var(--acc-l));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.ai-card .ai-sublabel{font-size:11px;color:var(--txt3)}
+.ai-card .ai-body{font-size:14px;line-height:1.8;color:var(--txt2)}
+.ai-card .ai-body p{margin-bottom:10px}
+.ai-card .ai-body p:last-child{margin-bottom:0}
+.ai-typing{display:inline-flex;gap:4px;padding:8px 0}
+.ai-typing span{width:6px;height:6px;border-radius:50%;background:var(--pri-l);animation:bounce .6s ease infinite}
+.ai-typing span:nth-child(2){animation-delay:.15s}
+.ai-typing span:nth-child(3){animation-delay:.3s}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.ai-unavail{font-size:13px;color:var(--txt3);padding:16px;text-align:center;border:1px dashed var(--border);border-radius:12px;margin-top:16px}
+.ai-unavail a{color:var(--pri-l)}
+
+/* Weekly Summary */
+.ws-card{background:linear-gradient(135deg,rgba(6,182,212,0.06),rgba(99,102,241,0.08));border:1px solid rgba(6,182,212,0.2);border-radius:var(--r);padding:24px;position:relative;overflow:hidden}
+.ws-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--acc),var(--pri),var(--acc));background-size:200% 100%;animation:shimmer 3s linear infinite}
+.ws-body{font-size:14px;line-height:1.8;color:var(--txt2);margin-top:14px}
+.ws-body p{margin-bottom:10px}
+.btn-sec{padding:10px 22px;border:1px solid var(--border);border-radius:10px;background:transparent;color:var(--txt2);font-family:'Inter',sans-serif;font-size:13px;font-weight:600;cursor:pointer;transition:var(--tr)}
+.btn-sec:hover{border-color:var(--pri);color:var(--txt);background:rgba(99,102,241,0.06)}
+.btn-sec:disabled{opacity:.4;cursor:not-allowed}
+
+/* Responsive */
+@media(max-width:900px){
+  .sidebar{width:72px;min-width:72px}
+  .sb-logo h2,.sb-logo p,.sb-btn span,.sb-foot{display:none}
+  .sb-btn{justify-content:center;padding:12px}
+  .sb-icon{margin:0}
+  main{padding:24px 20px 60px}
+  .stats-row{grid-template-columns:repeat(2,1fr)}
+  .dash-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="orb orb-1"></div><div class="orb orb-2"></div><div class="orb orb-3"></div>
+
+<!-- Sidebar -->
+<aside class="sidebar">
+  <div class="sb-logo">
+    <h2>🧠 MindJournal</h2>
+    <p>AI Mood Tracker</p>
+  </div>
+  <nav class="sb-nav">
+    <button class="sb-btn active" data-view="dashboard"><span class="sb-icon">📊</span><span>Dashboard</span></button>
+    <button class="sb-btn" data-view="new-entry"><span class="sb-icon">✏️</span><span>New Entry</span></button>
+    <button class="sb-btn" data-view="calendar"><span class="sb-icon">📅</span><span>Calendar</span></button>
+    <button class="sb-btn" data-view="trends"><span class="sb-icon">📈</span><span>Trends</span></button>
+    <button class="sb-btn" data-view="history"><span class="sb-icon">📋</span><span>History</span></button>
+  </nav>
+  <div class="sb-foot">Powered by <a href="/">RoBERTa</a> · 28 emotions</div>
+</aside>
+
+<!-- Main content -->
+<main>
+  <!-- DASHBOARD -->
+  <div class="view active" id="v-dashboard">
+    <h1 class="page-title">Dashboard</h1>
+    <p class="page-sub">Your emotional wellness at a glance</p>
+    <div class="stats-row" id="statsRow">
+      <div class="stat-card"><div class="stat-label">Total Entries</div><div class="stat-val" id="stTotal">—</div></div>
+      <div class="stat-card"><div class="stat-label">Day Streak 🔥</div><div class="stat-val" id="stStreak">—</div></div>
+      <div class="stat-card"><div class="stat-label">This Week</div><div class="stat-val" id="stWeek">—</div></div>
+      <div class="stat-card"><div class="stat-label">Avg Emotions</div><div class="stat-val" id="stAvg">—</div><div class="stat-sub">per entry</div></div>
+    </div>
+    <div id="dashAlerts"></div>
+    <div class="dash-grid">
+      <div class="g-card full" id="weeklySummaryCard" style="display:none">
+        <div class="g-card-title">🤖 AI Weekly Summary <button class="btn-sec" id="genSummaryBtn" onclick="generateWeeklySummary()" style="margin-left:auto;font-size:11px;padding:6px 14px">✨ Generate</button></div>
+        <div id="weeklySummaryBody"></div>
+      </div>
+      <div class="g-card"><div class="g-card-title">🏆 Top Emotions</div><div id="dashTopEmos" class="top-emos-list"></div></div>
+      <div class="g-card"><div class="g-card-title">🍩 Emotion Distribution</div><div class="chart-wrap" style="height:220px"><canvas id="donutChart"></canvas></div></div>
+      <div class="g-card full"><div class="g-card-title">📋 Recent Entries</div><div id="dashRecent"></div></div>
+    </div>
+  </div>
+
+  <!-- NEW ENTRY -->
+  <div class="view" id="v-new-entry">
+    <h1 class="page-title">New Entry</h1>
+    <p class="page-sub">How are you feeling today? Write freely — your AI companion is listening.</p>
+    <div class="je-wrap">
+      <div class="g-card">
+        <textarea class="je-textarea" id="journalText" placeholder="Dear journal, today I feel..."></textarea>
+        <div class="je-toolbar">
+          <div class="je-wc"><span id="wordCount">0</span> words</div>
+          <div class="je-actions">
+            <button class="mic-btn" id="micBtn" title="Voice input">🎙️</button>
+            <button class="btn-pri" id="saveBtn" onclick="saveEntry()">Save & Analyze →</button>
+          </div>
+        </div>
+        <div class="prompts" id="guidedPrompts"></div>
+      </div>
+      <div id="entryResult" style="display:none">
+        <div class="g-card">
+          <div class="g-card-title">🔍 Detected Emotions</div>
+          <div class="emo-grid" id="entryEmotions"></div>
+        </div>
+        <div id="companionResponse"></div>
+      </div>
+      <div id="entryLoader" style="display:none;text-align:center;padding:30px"><div class="spinner"></div><p style="color:var(--txt3);margin-top:12px;font-size:13px">Analyzing emotions...</p></div>
+    </div>
+  </div>
+
+  <!-- CALENDAR -->
+  <div class="view" id="v-calendar">
+    <h1 class="page-title">Emotion Calendar</h1>
+    <p class="page-sub">See your emotional patterns day by day</p>
+    <div class="g-card">
+      <div class="cal-header">
+        <div class="cal-nav">
+          <button onclick="calNav(-1)">◀</button>
+          <div class="cal-month" id="calMonth"></div>
+          <button onclick="calNav(1)">▶</button>
+        </div>
+      </div>
+      <div class="cal-grid" id="calGrid"></div>
+    </div>
+    <div class="cal-detail g-card" id="calDetail" style="display:none">
+      <div class="g-card-title" id="calDetailTitle"></div>
+      <div id="calDetailBody"></div>
+    </div>
+  </div>
+
+  <!-- TRENDS -->
+  <div class="view" id="v-trends">
+    <h1 class="page-title">Emotion Trends</h1>
+    <p class="page-sub">Track how your emotions evolve over time</p>
+    <div class="trend-controls">
+      <button class="trend-btn" data-days="7" onclick="setTrendDays(7)">7 days</button>
+      <button class="trend-btn active" data-days="30" onclick="setTrendDays(30)">30 days</button>
+      <button class="trend-btn" data-days="90" onclick="setTrendDays(90)">90 days</button>
+    </div>
+    <div class="g-card">
+      <div class="g-card-title">📉 Emotion Timeline</div>
+      <div class="emo-toggles" id="emoToggles"></div>
+      <div class="chart-wrap"><canvas id="trendChart"></canvas></div>
+    </div>
+    <div class="g-card">
+      <div class="g-card-title">⚖️ Positive vs Negative Ratio</div>
+      <div class="chart-wrap" style="height:200px"><canvas id="ratioChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- HISTORY -->
+  <div class="view" id="v-history">
+    <h1 class="page-title">Journal History</h1>
+    <p class="page-sub">Browse and revisit your past entries</p>
+    <div id="historyList"></div>
+    <div id="historyEmpty" style="display:none" class="empty-state">
+      <span class="es-icon">📝</span>
+      <div class="es-title">No entries yet</div>
+      <div class="es-sub">Start writing journal entries to see them here.</div>
+      <button class="btn-pri" onclick="switchView('new-entry')">Write First Entry</button>
+    </div>
+    <div id="historyLoader" style="display:none;text-align:center;padding:30px"><div class="spinner"></div></div>
+  </div>
+</main>
+
+<script>
+/* ─── State ─── */
+let calYear = new Date().getFullYear(), calMonth = new Date().getMonth() + 1;
+let trendDays = 30;
+const EMOCOLORS = {"admiration":"#FFD700","amusement":"#FF8C00","anger":"#FF4444","annoyance":"#FF6B35","approval":"#4CAF50","caring":"#FF85A1","confusion":"#9B59B6","curiosity":"#3498DB","desire":"#E91E63","disappointment":"#607D8B","disapproval":"#F44336","disgust":"#795548","embarrassment":"#FF7043","excitement":"#FFEB3B","fear":"#673AB7","gratitude":"#8BC34A","grief":"#455A64","joy":"#FFC107","love":"#E91E63","nervousness":"#FF9800","optimism":"#00BCD4","pride":"#9C27B0","realization":"#00E5FF","relief":"#69F0AE","remorse":"#78909C","sadness":"#5C6BC0","surprise":"#FF6E40","neutral":"#90A4AE"};
+const POS = new Set(['admiration','amusement','approval','caring','excitement','gratitude','joy','love','optimism','pride','relief']);
+const NEG = new Set(['anger','annoyance','disappointment','disapproval','disgust','embarrassment','fear','grief','nervousness','remorse','sadness']);
+let activeToggles = new Set(['joy','sadness','anger','gratitude','fear','love']);
+const PROMPTS = ["How are you feeling right now?","What happened today that stood out?","What are you grateful for?","Is anything weighing on your mind?","What made you smile today?","What's one thing you'd change about today?"];
+
+/* ─── Navigation ─── */
+document.querySelectorAll('.sb-btn').forEach(btn => {
+  btn.onclick = () => switchView(btn.dataset.view);
+});
+
+function switchView(name) {
+  document.querySelectorAll('.sb-btn').forEach(b => b.classList.toggle('active', b.dataset.view === name));
+  document.querySelectorAll('.view').forEach(v => { v.classList.remove('active'); });
+  const el = document.getElementById('v-' + name);
+  if (el) { el.classList.add('active'); }
+  if (name === 'dashboard') loadDashboard();
+  if (name === 'calendar') loadCalendar();
+  if (name === 'trends') loadTrends();
+  if (name === 'history') loadHistory();
+}
+
+/* ─── Dashboard ─── */
+async function loadDashboard() {
+  try {
+    const [stats, alerts, entries] = await Promise.all([
+      fetch('/api/journal/stats').then(r=>r.json()),
+      fetch('/api/journal/alerts').then(r=>r.json()),
+      fetch('/api/journal/entries?per_page=3').then(r=>r.json())
+    ]);
+    document.getElementById('stTotal').textContent = stats.total_entries;
+    document.getElementById('stStreak').textContent = stats.streak;
+    document.getElementById('stWeek').textContent = stats.this_week;
+    document.getElementById('stAvg').textContent = stats.avg_emotions_per_entry;
+
+    // Alerts
+    const aEl = document.getElementById('dashAlerts');
+    aEl.innerHTML = '';
+    (alerts.alerts || []).forEach(a => {
+      aEl.innerHTML += `<div class="alert-card alert-${a.level}"><div class="a-icon">${a.icon}</div><div><div class="a-title">${a.title}</div><div class="a-msg">${a.message}</div></div></div>`;
+    });
+
+    // Top emotions
+    const teEl = document.getElementById('dashTopEmos');
+    teEl.innerHTML = '';
+    if (stats.top_emotions && stats.top_emotions.length) {
+      const maxCount = stats.top_emotions[0].count;
+      stats.top_emotions.forEach(e => {
+        const pct = Math.round((e.count / maxCount) * 100);
+        teEl.innerHTML += `<div class="top-emo-row"><div class="te-emoji">${e.emoji}</div><div class="te-name">${e.label}</div><div class="te-bar"><div class="te-fill" style="width:${pct}%;background:${e.color}"></div></div><div class="te-ct">${e.count}</div></div>`;
+      });
+    } else {
+      teEl.innerHTML = '<div style="color:var(--txt3);font-size:13px;padding:12px 0;">No data yet</div>';
+    }
+
+    // Donut chart
+    drawDonut(stats.top_emotions || []);
+
+    // Recent entries
+    const rEl = document.getElementById('dashRecent');
+    rEl.innerHTML = '';
+    if (entries.entries && entries.entries.length) {
+      entries.entries.forEach(e => {
+        const badges = e.emotions.slice(0,3).map(em => `<span class="h-badge">${em.emoji} ${em.label}</span>`).join('');
+        const d = new Date(e.created_at);
+        rEl.innerHTML += `<div class="hist-item" onclick="switchView('history')" style="cursor:pointer"><div class="hist-top"><div class="hist-date">${d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})} · ${d.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'})}</div><div class="hist-badges">${badges}</div></div><div class="hist-text">${e.text}</div></div>`;
+      });
+    } else {
+      rEl.innerHTML = '<div class="empty-state" style="padding:30px"><span class="es-icon">✏️</span><div class="es-sub">Write your first entry to see it here</div><button class="btn-pri" onclick="switchView(\'new-entry\')">Start Writing</button></div>';
+    }
+  } catch(err) { console.error('Dashboard load error:', err); }
+}
+
+/* ─── Weekly Summary ─── */
+async function checkGeminiStatus() {
+  try {
+    const r = await fetch('/api/journal/gemini-status').then(r=>r.json());
+    return r.available;
+  } catch { return false; }
+}
+
+async function generateWeeklySummary() {
+  const btn = document.getElementById('genSummaryBtn');
+  const body = document.getElementById('weeklySummaryBody');
+  btn.disabled = true; btn.textContent = '⏳ Generating...';
+  body.innerHTML = '<div class="ws-card"><div class="ai-typing"><span></span><span></span><span></span></div></div>';
+  try {
+    const data = await fetch('/api/journal/weekly-summary').then(r=>r.json());
+    if (data.error) {
+      body.innerHTML = `<div class="ai-unavail">${data.error}</div>`;
+    } else {
+      const paragraphs = data.summary.split('\n').filter(p=>p.trim()).map(p=>`<p>${p}</p>`).join('');
+      body.innerHTML = `<div class="ws-card"><div class="ai-header"><div class="ai-avatar">🤖</div><div><div class="ai-label">MindJournal AI</div><div class="ai-sublabel">Based on ${data.entry_count} entries this week</div></div></div><div class="ws-body">${paragraphs}</div></div>`;
+    }
+  } catch(err) { body.innerHTML = '<div class="ai-unavail">Failed to generate summary</div>'; }
+  finally { btn.disabled = false; btn.textContent = '✨ Generate'; }
+}
+
+/* ─── Donut Chart ─── */
+function drawDonut(data) {
+  const canvas = document.getElementById('donutChart');
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.parentElement.getBoundingClientRect();
+  canvas.width = rect.width * dpr; canvas.height = rect.height * dpr;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+  const w = rect.width, h = rect.height;
+  const cx = w/2, cy = h/2, R = Math.min(cx,cy) - 16, r = R * 0.62;
+  ctx.clearRect(0,0,w,h);
+  if (!data.length) { ctx.fillStyle='#64748B'; ctx.font='14px Inter'; ctx.textAlign='center'; ctx.fillText('No data yet',cx,cy); return; }
+  const total = data.reduce((s,d)=>s+d.count,0);
+  let angle = -Math.PI/2;
+  data.forEach(d => {
+    const slice = (d.count/total)*Math.PI*2;
+    ctx.beginPath(); ctx.arc(cx,cy,R,angle,angle+slice); ctx.arc(cx,cy,r,angle+slice,angle,true); ctx.closePath();
+    ctx.fillStyle = d.color; ctx.fill();
+    angle += slice;
+  });
+  ctx.fillStyle='#F1F5F9'; ctx.font='bold 22px Inter'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText(total, cx, cy-8);
+  ctx.fillStyle='#64748B'; ctx.font='11px Inter';
+  ctx.fillText('entries', cx, cy+12);
+}
+
+/* ─── New Entry ─── */
+const ta = document.getElementById('journalText');
+ta.addEventListener('input', () => { document.getElementById('wordCount').textContent = ta.value.trim() ? ta.value.trim().split(/\s+/).length : 0; });
+
+// Guided prompts
+const gpEl = document.getElementById('guidedPrompts');
+PROMPTS.forEach(p => {
+  const b = document.createElement('button');
+  b.className = 'prompt-pill'; b.textContent = p;
+  b.onclick = () => { ta.value = p + '\n\n'; ta.focus(); ta.dispatchEvent(new Event('input')); };
+  gpEl.appendChild(b);
+});
+
+async function saveEntry() {
+  const text = ta.value.trim();
+  if (!text) return;
+  const btn = document.getElementById('saveBtn');
+  btn.disabled = true;
+  document.getElementById('entryResult').style.display = 'none';
+  document.getElementById('entryLoader').style.display = 'block';
+  try {
+    const res = await fetch('/api/journal/entries', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({text}) });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    renderEntryResult(data.emotions);
+    fetchCompanionResponse(text, data.emotions);
+    ta.value = ''; document.getElementById('wordCount').textContent = '0';
+  } catch(err) { alert('Error: ' + err.message); }
+  finally { btn.disabled = false; document.getElementById('entryLoader').style.display = 'none'; }
+}
+
+function renderEntryResult(emotions) {
+  const grid = document.getElementById('entryEmotions');
+  grid.innerHTML = '';
+  emotions.forEach((e,i) => {
+    const pct = Math.round(e.score*100);
+    const card = document.createElement('div');
+    card.className = 'emo-card'; card.style.setProperty('--ec', e.color);
+    card.style.animationDelay = `${i*0.06}s`;
+    card.innerHTML = `<div class="emo-emoji">${e.emoji}</div><div class="emo-info"><div class="emo-name">${e.label}</div><div class="emo-bar-t"><div class="emo-bar-f" data-pct="${pct}" style="background:${e.color}"></div></div></div><div class="emo-score">${pct}%<small>${e.score.toFixed(3)}</small></div>`;
+    grid.appendChild(card);
+  });
+  document.getElementById('entryResult').style.display = 'block';
+  requestAnimationFrame(() => setTimeout(() => { grid.querySelectorAll('.emo-bar-f').forEach(b => b.style.width = b.dataset.pct+'%'); },50));
+}
+
+/* ─── Voice-to-Text ─── */
+const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+let recognition = null, isRec = false;
+const micBtn = document.getElementById('micBtn');
+
+if (SpeechRec) {
+  recognition = new SpeechRec();
+  recognition.continuous = true; recognition.interimResults = true; recognition.lang = 'en-US';
+  let finalTranscript = '';
+  recognition.onresult = (ev) => {
+    let interim = '';
+    for (let i = ev.resultIndex; i < ev.results.length; i++) {
+      if (ev.results[i].isFinal) finalTranscript += ev.results[i][0].transcript + ' ';
+      else interim += ev.results[i][0].transcript;
+    }
+    ta.value = finalTranscript + interim;
+    ta.dispatchEvent(new Event('input'));
+  };
+  recognition.onerror = () => stopRec();
+  recognition.onend = () => { if (isRec) recognition.start(); };
+  micBtn.onclick = () => { isRec ? stopRec() : startRec(); };
+} else {
+  micBtn.title = 'Speech not supported in this browser';
+  micBtn.style.opacity = '.3'; micBtn.style.cursor = 'not-allowed';
+}
+
+function startRec() { isRec = true; recognition.start(); micBtn.classList.add('recording'); micBtn.innerHTML = '⏹️'; }
+function stopRec() { isRec = false; recognition.stop(); micBtn.classList.remove('recording'); micBtn.innerHTML = '🎙️'; }
+
+/* ─── Calendar ─── */
+const MNAMES = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+function calNav(d) { calMonth += d; if(calMonth<1){calMonth=12;calYear--} if(calMonth>12){calMonth=1;calYear++} loadCalendar(); }
+
+async function loadCalendar() {
+  document.getElementById('calMonth').textContent = `${MNAMES[calMonth-1]} ${calYear}`;
+  document.getElementById('calDetail').style.display = 'none';
+  try {
+    const data = await fetch(`/api/journal/calendar?year=${calYear}&month=${calMonth}`).then(r=>r.json());
+    const grid = document.getElementById('calGrid');
+    grid.innerHTML = '';
+    ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].forEach(d => grid.innerHTML += `<div class="cal-day-h">${d}</div>`);
+    const first = new Date(calYear, calMonth-1, 1).getDay();
+    const dim = new Date(calYear, calMonth, 0).getDate();
+    const todayStr = new Date().toISOString().slice(0,10);
+    for(let i=0;i<first;i++) grid.innerHTML += '<div class="cal-day empty"></div>';
+    for(let d=1;d<=dim;d++) {
+      const ds = `${calYear}-${String(calMonth).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+      const info = data.days[ds];
+      const isToday = ds === todayStr;
+      const el = document.createElement('div');
+      el.className = 'cal-day' + (info ? ' has-entry' : '') + (isToday ? ' today' : '');
+      if (info) {
+        el.style.background = info.dominant_color + '18';
+        el.innerHTML = `<div class="cd-num">${d}</div><div class="cd-emo">${info.dominant_emoji}</div>`;
+        el.onclick = () => showCalDetail(ds, info);
+      } else {
+        el.innerHTML = `<div class="cd-num" style="color:var(--txt3)">${d}</div>`;
+      }
+      grid.appendChild(el);
+    }
+  } catch(err) { console.error(err); }
+}
+
+async function showCalDetail(date, info) {
+  const det = document.getElementById('calDetail');
+  det.style.display = 'block';
+  document.getElementById('calDetailTitle').textContent = '📖 ' + new Date(date+'T12:00:00').toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'});
+  try {
+    const data = await fetch(`/api/journal/entries/${info.entry_id}`).then(r=>r.json());
+    let html = `<p style="color:var(--txt2);line-height:1.8;margin-bottom:16px">${data.text}</p><div class="emo-grid">`;
+    data.emotions.forEach(e => {
+      const pct = Math.round(e.score*100);
+      html += `<div class="emo-card" style="--ec:${e.color}"><div class="emo-emoji">${e.emoji}</div><div class="emo-info"><div class="emo-name">${e.label}</div><div class="emo-bar-t"><div class="emo-bar-f" style="background:${e.color};width:${pct}%"></div></div></div><div class="emo-score">${pct}%</div></div>`;
+    });
+    html += '</div>';
+    document.getElementById('calDetailBody').innerHTML = html;
+  } catch(err) { console.error(err); }
+}
+
+/* ─── Trends ─── */
+function setTrendDays(d) {
+  trendDays = d;
+  document.querySelectorAll('.trend-btn').forEach(b => b.classList.toggle('active', +b.dataset.days === d));
+  loadTrends();
+}
+
+function buildToggles() {
+  const el = document.getElementById('emoToggles');
+  el.innerHTML = '';
+  Object.keys(EMOCOLORS).forEach(lbl => {
+    if (lbl === 'neutral') return;
+    const tog = document.createElement('span');
+    tog.className = 'emo-tog' + (activeToggles.has(lbl) ? ' on' : '');
+    tog.style.borderColor = EMOCOLORS[lbl]; tog.style.color = EMOCOLORS[lbl];
+    if (activeToggles.has(lbl)) tog.style.background = EMOCOLORS[lbl] + '20';
+    tog.textContent = lbl;
+    tog.onclick = () => { activeToggles.has(lbl) ? activeToggles.delete(lbl) : activeToggles.add(lbl); loadTrends(); };
+    el.appendChild(tog);
+  });
+}
+
+async function loadTrends() {
+  buildToggles();
+  try {
+    const data = await fetch(`/api/journal/trends?days=${trendDays}`).then(r=>r.json());
+    drawTrendChart(data.data);
+    drawRatioChart(data.data);
+  } catch(err) { console.error(err); }
+}
+
+function drawTrendChart(data) {
+  const canvas = document.getElementById('trendChart');
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.parentElement.getBoundingClientRect();
+  canvas.width = rect.width*dpr; canvas.height = rect.height*dpr;
+  const ctx = canvas.getContext('2d'); ctx.scale(dpr,dpr);
+  const w = rect.width, h = rect.height;
+  const pad = {t:20,r:20,b:40,l:45};
+  const cw = w-pad.l-pad.r, ch = h-pad.t-pad.b;
+  ctx.clearRect(0,0,w,h);
+
+  const dates = Object.keys(data).sort();
+  if (!dates.length) { ctx.fillStyle='#64748B'; ctx.font='14px Inter'; ctx.textAlign='center'; ctx.fillText('No data yet',w/2,h/2); return; }
+
+  // Grid
+  ctx.strokeStyle='rgba(255,255,255,0.04)'; ctx.lineWidth=1;
+  for(let i=0;i<=5;i++){const y=pad.t+(ch/5)*i;ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(w-pad.r,y);ctx.stroke();}
+
+  // Y labels
+  ctx.fillStyle='#64748B'; ctx.font='10px Inter'; ctx.textAlign='right'; ctx.textBaseline='middle';
+  for(let i=0;i<=5;i++){ctx.fillText(Math.round((5-i)*20)+'%',pad.l-8,pad.t+(ch/5)*i);}
+
+  // X labels
+  ctx.textAlign='center'; ctx.textBaseline='top';
+  const step = Math.max(1,Math.floor(dates.length/6));
+  dates.forEach((d,i) => { if(i%step===0){ ctx.fillText(d.slice(5),pad.l+(cw/(dates.length-1||1))*i,h-pad.b+8); }});
+
+  // Lines
+  activeToggles.forEach(lbl => {
+    const vals = dates.map(d => (data[d]?.[lbl] || 0)*100);
+    ctx.strokeStyle = EMOCOLORS[lbl]; ctx.lineWidth = 2; ctx.beginPath();
+    vals.forEach((v,i) => {
+      const x = pad.l + (cw/(dates.length-1||1))*i;
+      const y = pad.t + ch - (v/100)*ch;
+      i===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+    });
+    ctx.stroke();
+    // Area fill
+    ctx.globalAlpha=0.05; ctx.fillStyle=EMOCOLORS[lbl];
+    ctx.lineTo(pad.l+cw,pad.t+ch); ctx.lineTo(pad.l,pad.t+ch); ctx.fill();
+    ctx.globalAlpha=1;
+    // Dots
+    vals.forEach((v,i) => {
+      const x = pad.l + (cw/(dates.length-1||1))*i;
+      const y = pad.t + ch - (v/100)*ch;
+      ctx.beginPath(); ctx.arc(x,y,3,0,Math.PI*2); ctx.fillStyle=EMOCOLORS[lbl]; ctx.fill();
+    });
+  });
+}
+
+function drawRatioChart(data) {
+  const canvas = document.getElementById('ratioChart');
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.parentElement.getBoundingClientRect();
+  canvas.width = rect.width*dpr; canvas.height = rect.height*dpr;
+  const ctx = canvas.getContext('2d'); ctx.scale(dpr,dpr);
+  const w = rect.width, h = rect.height;
+  const pad = {t:20,r:20,b:35,l:45};
+  const cw = w-pad.l-pad.r, ch = h-pad.t-pad.b;
+  ctx.clearRect(0,0,w,h);
+  const dates = Object.keys(data).sort();
+  if(!dates.length){ctx.fillStyle='#64748B';ctx.font='14px Inter';ctx.textAlign='center';ctx.fillText('No data yet',w/2,h/2);return;}
+
+  const barW = Math.min(24, cw/dates.length - 4);
+  dates.forEach((d,i) => {
+    const emos = data[d] || {};
+    let ps=0,ns=0,pc=0,nc=0;
+    Object.entries(emos).forEach(([l,s])=>{if(POS.has(l)){ps+=s;pc++}if(NEG.has(l)){ns+=s;nc++}});
+    const pAvg = pc?ps/pc:0, nAvg = nc?ns/nc:0;
+    const x = pad.l + (cw/(dates.length))*(i+0.5) - barW/2;
+    // Positive bar
+    const ph = pAvg*ch;
+    ctx.fillStyle='rgba(16,185,129,0.6)';
+    ctx.beginPath(); ctx.roundRect(x, pad.t+ch-ph, barW/2-1, ph, [3,3,0,0]); ctx.fill();
+    // Negative bar
+    const nh = nAvg*ch;
+    ctx.fillStyle='rgba(244,63,94,0.6)';
+    ctx.beginPath(); ctx.roundRect(x+barW/2+1, pad.t+ch-nh, barW/2-1, nh, [3,3,0,0]); ctx.fill();
+  });
+  // Legend
+  ctx.font='11px Inter'; ctx.textBaseline='top';
+  ctx.fillStyle='#10B981'; ctx.fillRect(pad.l,h-14,10,10); ctx.fillText('Positive',pad.l+14,h-14);
+  ctx.fillStyle='#F43F5E'; ctx.fillRect(pad.l+80,h-14,10,10); ctx.fillText('Negative',pad.l+94,h-14);
+}
+
+/* ─── History ─── */
+async function loadHistory() {
+  const list = document.getElementById('historyList');
+  const empty = document.getElementById('historyEmpty');
+  const loader = document.getElementById('historyLoader');
+  list.innerHTML = ''; loader.style.display = 'block'; empty.style.display = 'none';
+  try {
+    const data = await fetch('/api/journal/entries?per_page=50').then(r=>r.json());
+    loader.style.display = 'none';
+    if (!data.entries.length) { empty.style.display = 'block'; return; }
+    data.entries.forEach((e,idx) => {
+      const d = new Date(e.created_at);
+      const badges = e.emotions.slice(0,3).map(em=>`<span class="h-badge">${em.emoji} ${em.label}</span>`).join('');
+      const emosHtml = e.emotions.map(em => {
+        const pct = Math.round(em.score*100);
+        return `<div class="emo-card" style="--ec:${em.color}"><div class="emo-emoji">${em.emoji}</div><div class="emo-info"><div class="emo-name">${em.label}</div><div class="emo-bar-t"><div class="emo-bar-f" style="background:${em.color};width:${pct}%"></div></div></div><div class="emo-score">${pct}%</div></div>`;
+      }).join('');
+      const item = document.createElement('div');
+      item.className = 'hist-item'; item.style.animationDelay = `${idx*0.04}s`;
+      item.innerHTML = `<div class="hist-top"><div class="hist-date">${d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'})} · ${d.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'})}</div><div class="hist-badges">${badges}</div></div><div class="hist-text">${e.text}</div><div class="hist-emos"><div class="emo-grid">${emosHtml}</div><button class="hist-del" onclick="event.stopPropagation();deleteEntry(${e.id},this)">🗑️ Delete Entry</button></div>`;
+      item.onclick = () => item.classList.toggle('hist-expanded');
+      list.appendChild(item);
+    });
+  } catch(err) { loader.style.display='none'; console.error(err); }
+}
+
+async function deleteEntry(id, btn) {
+  if (!confirm('Delete this entry? This cannot be undone.')) return;
+  btn.disabled = true;
+  try {
+    await fetch(`/api/journal/entries/${id}`, {method:'DELETE'});
+    loadHistory();
+  } catch(err) { alert('Error deleting'); btn.disabled = false; }
+}
+
+/* ─── AI Companion ─── */
+async function fetchCompanionResponse(text, emotions) {
+  const el = document.getElementById('companionResponse');
+  el.innerHTML = '<div class="ai-card"><div class="ai-header"><div class="ai-avatar">🤖</div><div><div class="ai-label">MindJournal AI</div><div class="ai-sublabel">Reading your entry...</div></div></div><div class="ai-body"><div class="ai-typing"><span></span><span></span><span></span></div></div></div>';
+  try {
+    const res = await fetch('/api/journal/companion', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({text, emotions}) });
+    const data = await res.json();
+    if (!data.available) {
+      el.innerHTML = `<div class="ai-unavail">🤖 AI Companion is not active. <a href="https://aistudio.google.com/apikey" target="_blank">Get a free Gemini API key</a> to enable personalized emotional responses.</div>`;
+      return;
+    }
+    if (data.error) { el.innerHTML = `<div class="ai-unavail">⚠️ ${data.error}</div>`; return; }
+    const paragraphs = data.response.split('\n').filter(p=>p.trim()).map(p=>`<p>${p}</p>`).join('');
+    el.innerHTML = `<div class="ai-card"><div class="ai-header"><div class="ai-avatar">🤖</div><div><div class="ai-label">MindJournal AI</div><div class="ai-sublabel">Your compassionate companion</div></div></div><div class="ai-body">${paragraphs}</div></div>`;
+  } catch(err) {
+    el.innerHTML = '<div class="ai-unavail">Could not reach AI companion</div>';
+  }
+}
+
+/* ─── Init ─── */
+(async () => {
+  const geminiOn = await checkGeminiStatus();
+  if (geminiOn) document.getElementById('weeklySummaryCard').style.display = 'block';
+  loadDashboard();
+})();
+</script>
+</body>
+</html>
